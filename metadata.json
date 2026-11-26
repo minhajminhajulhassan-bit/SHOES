@@ -1,0 +1,6 @@
+{
+  "name": "STEPZONE",
+  "description": "STEPZONE — Step Into Your Style. Premium animated footwear e-commerce store with a 3D shoe showcase, full catalog, checkout, and admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
