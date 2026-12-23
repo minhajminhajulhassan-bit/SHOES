@@ -11,9 +11,11 @@ import {
   Star,
 } from 'lucide-react';
 import { api } from '../api/client.ts';
+import type { SiteContent } from '../types.ts';
 import { ShoeImage } from './ShoeImage.tsx';
 
 interface EditorialSectionsProps {
+  siteContent?: SiteContent | null;
   onExploreShop: () => void;
   onOpenAdminPortal: () => void;
   onNavigateDepartment: (audience: string) => void;
@@ -86,10 +88,26 @@ const FAQS = [
 ];
 
 export function EditorialSections({
+  siteContent,
   onExploreShop,
   onOpenAdminPortal,
   onNavigateDepartment,
 }: EditorialSectionsProps) {
+  const testimonials =
+    siteContent?.testimonials && siteContent.testimonials.length > 0
+      ? siteContent.testimonials
+      : TESTIMONIALS;
+  const igGallery =
+    siteContent?.gallery && siteContent.gallery.length > 0 ? siteContent.gallery : IG_GALLERY;
+  const faqs = siteContent?.faqs && siteContent.faqs.length > 0 ? siteContent.faqs : FAQS;
+  const aboutStats =
+    siteContent?.aboutStats && siteContent.aboutStats.length > 0
+      ? siteContent.aboutStats
+      : [
+          { value: '48h', label: 'Express Dispatch' },
+          { value: '30-Day', label: 'Free Size Exchange' },
+          { value: '4.9★', label: 'Verified Rating' },
+        ];
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
@@ -140,8 +158,11 @@ export function EditorialSections({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch rounded-3xl border border-white/[0.08] bg-[#101018] overflow-hidden">
             <div className="lg:col-span-6 relative min-h-[280px]">
               <ShoeImage
-                src="/src/assets/images/banner_campaign_drop_1795699387711.jpg"
-                alt="STEPZONE Night Stride Campaign"
+                src={
+                  siteContent?.aboutImage ||
+                  '/src/assets/images/banner_campaign_drop_1795699387711.jpg'
+                }
+                alt="STEPZONE Campaign"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#101018]/90 hidden lg:block" />
@@ -149,28 +170,23 @@ export function EditorialSections({
 
             <div className="lg:col-span-6 p-7 sm:p-10 lg:p-12 flex flex-col justify-center">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-violet-400">
-                About STEPZONE
+                {siteContent?.aboutEyebrow || 'About STEPZONE'}
               </p>
               <h2 className="mt-2 font-display text-2xl sm:text-4xl font-bold text-white tracking-tight">
-                Engineered for Motion. Built for Presence.
+                {siteContent?.aboutTitle || 'Engineered for Motion. Built for Presence.'}
               </h2>
               <p className="mt-4 text-sm sm:text-base text-zinc-300 leading-relaxed">
-                STEPZONE bridges biomechanics with bold nocturnal design. Every silhouette is tested for energy return, breathable structure, and street-ready durability—from sub-3 marathon plates to hand-burnished formal calfskin.
+                {siteContent?.aboutDescription ||
+                  'STEPZONE bridges biomechanics with bold nocturnal design. Every silhouette is tested for energy return, breathable structure, and street-ready durability—from sub-3 marathon plates to hand-burnished formal calfskin.'}
               </p>
 
               <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/[0.08] pt-6">
-                <div>
-                  <p className="font-mono-num text-2xl font-bold text-white">48h</p>
-                  <p className="text-xs text-zinc-400">Express Dispatch</p>
-                </div>
-                <div>
-                  <p className="font-mono-num text-2xl font-bold text-white">30-Day</p>
-                  <p className="text-xs text-zinc-400">Free Size Exchange</p>
-                </div>
-                <div>
-                  <p className="font-mono-num text-2xl font-bold text-white">4.9★</p>
-                  <p className="text-xs text-zinc-400">Verified Rating</p>
-                </div>
+                {aboutStats.map((stat, idx) => (
+                  <div key={`${stat.label}-${idx}`}>
+                    <p className="font-mono-num text-2xl font-bold text-white">{stat.value}</p>
+                    <p className="text-xs text-zinc-400">{stat.label}</p>
+                  </div>
+                ))}
               </div>
 
               <div className="mt-8">
@@ -203,9 +219,9 @@ export function EditorialSections({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {TESTIMONIALS.map((t, idx) => (
+              {testimonials.map((t, idx) => (
                 <motion.div
-                  key={t.name}
+                  key={`${t.name}-${idx}`}
                   initial={{ opacity: 0, y: 16 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
@@ -235,7 +251,7 @@ export function EditorialSections({
             <div className="flex items-center justify-between mb-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-pink-400">
-                  @STEPZONE.OFFICIAL
+                  {siteContent?.instagramHandle || '@STEPZONE.OFFICIAL'}
                 </p>
                 <h2 className="mt-1 font-display text-2xl font-bold text-white">
                   Instagram Style Gallery
@@ -245,9 +261,9 @@ export function EditorialSections({
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {IG_GALLERY.map((item) => (
+              {igGallery.map((item, idx) => (
                 <div
-                  key={item.caption}
+                  key={`${item.caption}-${idx}`}
                   onClick={onExploreShop}
                   className="group relative aspect-square overflow-hidden rounded-2xl border border-white/[0.08] bg-[#07070B] cursor-pointer"
                 >
@@ -280,11 +296,11 @@ export function EditorialSections({
             </div>
 
             <div className="space-y-3">
-              {FAQS.map((item, idx) => {
+              {faqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div
-                    key={item.q}
+                    key={`${item.q}-${idx}`}
                     className="rounded-2xl border border-white/[0.08] bg-[#101018] overflow-hidden"
                   >
                     <button
@@ -400,15 +416,15 @@ export function EditorialSections({
               <div className="pt-4 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-zinc-400">
                 <span className="flex items-center gap-2">
                   <Mail className="w-3.5 h-3.5 text-violet-400" />
-                  care@stepzone.store
+                  {siteContent?.contactEmail || 'care@stepzone.store'}
                 </span>
                 <span className="flex items-center gap-2">
                   <Phone className="w-3.5 h-3.5 text-blue-400" />
-                  +92 300 8451200
+                  {siteContent?.contactPhone || '+92 300 8451200'}
                 </span>
                 <span className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-pink-400" />
-                  Gulberg Flagship, LHR
+                  {siteContent?.contactAddress || 'Gulberg Flagship, LHR'}
                 </span>
               </div>
             </div>
@@ -425,7 +441,8 @@ export function EditorialSections({
                 STEP<span className="text-violet-400">ZONE</span>
               </p>
               <p className="text-xs text-zinc-400 leading-relaxed max-w-xs">
-                Step Into Your Style. Premium performance footwear, sculptural sneakers, and tailored leather silhouettes.
+                {siteContent?.footerTagline ||
+                  'Step Into Your Style. Premium performance footwear, sculptural sneakers, and tailored leather silhouettes.'}
               </p>
             </div>
 
@@ -486,7 +503,7 @@ export function EditorialSections({
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
             <p>© {new Date().getFullYear()} STEPZONE Footwear. All rights reserved.</p>
-            <p>Step Into Your Style.</p>
+            <p>{siteContent?.brandTagline || 'Step Into Your Style.'}</p>
           </div>
         </div>
       </footer>

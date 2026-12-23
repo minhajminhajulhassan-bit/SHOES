@@ -10,10 +10,11 @@ interface CartDrawerProps {
   items: CartItem[];
   couponCode: string;
   discountPercent: number;
+  discountType?: 'percent' | 'flat';
   onClose: () => void;
   onUpdateQty: (productId: string, size: number, color: string, delta: number) => void;
   onRemoveItem: (productId: string, size: number, color: string) => void;
-  onApplyCoupon: (code: string, percent: number) => void;
+  onApplyCoupon: (code: string, value: number, type: 'percent' | 'flat') => void;
   onCheckout: () => void;
 }
 
@@ -22,6 +23,7 @@ export function CartDrawer({
   items,
   couponCode,
   discountPercent,
+  discountType = 'percent',
   onClose,
   onUpdateQty,
   onRemoveItem,
@@ -34,7 +36,10 @@ export function CartDrawer({
   const [applying, setApplying] = useState(false);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const discountAmount = Number(((subtotal * discountPercent) / 100).toFixed(2));
+  const discountAmount =
+    discountType === 'flat'
+      ? Number(Math.min(subtotal, discountPercent).toFixed(2))
+      : Number(((subtotal * discountPercent) / 100).toFixed(2));
   const afterDiscount = Math.max(0, subtotal - discountAmount);
   const shipping = afterDiscount >= 150 || afterDiscount === 0 ? 0 : 12;
   const total = Number((afterDiscount + shipping).toFixed(2));
@@ -47,11 +52,11 @@ export function CartDrawer({
     setApplying(true);
     try {
       const res = await api.validateCoupon(promoInput.trim());
-      onApplyCoupon(res.code, res.value);
+      onApplyCoupon(res.code, res.value, res.type);
       setPromoMsg(`${res.code} applied (${res.label})`);
     } catch (err) {
       setPromoErr(err instanceof Error ? err.message : 'Invalid coupon');
-      onApplyCoupon('', 0);
+      onApplyCoupon('', 0, 'percent');
     } finally {
       setApplying(false);
     }

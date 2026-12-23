@@ -3,11 +3,18 @@ import fs from 'fs';
 import path from 'path';
 import type {
   CategoryItem,
+  ContactSubmission,
+  Coupon,
+  NewsletterSubscriber,
   Order,
   OrderStatus,
   Product,
   Review,
+  SiteContent,
+  WhatsAppLogEntry,
 } from '../src/types.ts';
+
+export type { ContactSubmission, NewsletterSubscriber };
 
 export interface StoredUser {
   id: string;
@@ -20,19 +27,16 @@ export interface StoredUser {
   createdAt: string;
 }
 
-export interface NewsletterSubscriber {
-  id: string;
-  email: string;
-  createdAt: string;
-}
-
-export interface ContactSubmission {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  createdAt: string;
+export interface StoredWhatsAppConfig {
+  enabled: boolean;
+  businessPhoneNumber: string;
+  phoneNumberId: string;
+  businessAccountId: string;
+  accessToken: string;
+  messagingMode: 'auto' | 'text' | 'template';
+  templateName: string;
+  templateLanguage: string;
+  updatedAt?: string;
 }
 
 export interface DatabaseSchema {
@@ -41,12 +45,16 @@ export interface DatabaseSchema {
   reviews: Review[];
   orders: Order[];
   users: StoredUser[];
+  coupons: Coupon[];
+  siteContent: SiteContent;
   adminCredential?: {
     passwordHash: string;
     salt: string;
     email: string;
     updatedAt: string;
   };
+  whatsappConfig?: StoredWhatsAppConfig;
+  whatsappLogs: WhatsAppLogEntry[];
   newsletter: NewsletterSubscriber[];
   contacts: ContactSubmission[];
 }
@@ -58,6 +66,116 @@ export const COUPONS: Record<string, { type: 'percent' | 'flat'; value: number; 
   STEP10: { type: 'percent', value: 10, label: '10% Off First Order' },
   NEON20: { type: 'percent', value: 20, label: '20% Neon Drop Exclusive' },
   STYLE15: { type: 'percent', value: 15, label: '15% Member Discount' },
+};
+
+export const SEED_COUPONS: Coupon[] = [
+  { code: 'STEP10', type: 'percent', value: 10, label: '10% Off First Order', active: true },
+  { code: 'NEON20', type: 'percent', value: 20, label: '20% Neon Drop Exclusive', active: true },
+  { code: 'STYLE15', type: 'percent', value: 15, label: '15% Member Discount', active: true },
+];
+
+export const DEFAULT_SITE_CONTENT: SiteContent = {
+  brandTagline: 'Step Into Your Style.',
+  heroEyebrow: 'STEPZONE Flagship Showcase',
+  heroTitlePrefix: 'Step Into',
+  heroTitleAccent: 'Your Style.',
+  heroSubtitle:
+    'Precision-crafted silhouettes, translucent energy soles, and limited-run drops engineered for city motion.',
+  bannerEyebrow: 'Limited Season Offer',
+  bannerTitle: 'Unlock 20% Off Neon Collection Drops',
+  bannerDescription:
+    'Apply promo code NEON20 at checkout plus complimentary express delivery on orders over $150.',
+  bannerCode: 'NEON20',
+  aboutEyebrow: 'About STEPZONE',
+  aboutTitle: 'Engineered for Motion. Built for Presence.',
+  aboutDescription:
+    'STEPZONE bridges biomechanics with bold nocturnal design. Every silhouette is tested for energy return, breathable structure, and street-ready durability—from sub-3 marathon plates to hand-burnished formal calfskin.',
+  aboutImage: '/src/assets/images/banner_campaign_drop_1795699387711.jpg',
+  aboutStats: [
+    { value: '48h', label: 'Express Dispatch' },
+    { value: '30-Day', label: 'Free Size Exchange' },
+    { value: '4.9★', label: 'Verified Rating' },
+  ],
+  instagramHandle: '@STEPZONE.OFFICIAL',
+  contactEmail: 'care@stepzone.store',
+  contactPhone: '+92 300 8451200',
+  contactAddress: 'Gulberg Flagship, LHR',
+  footerTagline:
+    'Step Into Your Style. Premium performance footwear, sculptural sneakers, and tailored leather silhouettes.',
+  testimonials: [
+    {
+      id: 'test-1',
+      name: 'Zainab Tariq',
+      role: 'Half-Marathon Pacer · Lahore Track Club',
+      quote:
+        'Before switching to Carb-X 01, long tempo sessions left my calves drained. The carbon propulsion plate feels effortless past kilometer 16.',
+      pair: 'Carb-X 01 Cobalt Velocity',
+    },
+    {
+      id: 'test-2',
+      name: 'Hamza Raza',
+      role: 'Creative Director · Studio Kinetix',
+      quote:
+        'The Aether-X Phantom Neon turns heads on every evening shoot. Translucent midsole glow paired with genuine marathon-grade comfort.',
+      pair: 'Aether-X Phantom Neon',
+    },
+    {
+      id: 'test-3',
+      name: 'Maya Lin',
+      role: 'Footwear Archivist · Urban Collector',
+      quote:
+        'Packaging, stitching precision, and true UK sizing accuracy put STEPZONE right alongside international flagship houses.',
+      pair: 'NB-01 Midnight Iridescent',
+    },
+  ],
+  gallery: [
+    {
+      id: 'gal-1',
+      image: '/src/assets/images/shoe_phantom_neon_1795699382972.jpg',
+      handle: '@stepzone.lab',
+      caption: 'Aether-X ultraviolet sole study',
+    },
+    {
+      id: 'gal-2',
+      image: '/src/assets/images/shoe_crimson_air_1795699384074.jpg',
+      handle: '@nightshift.kicks',
+      caption: 'NB-01 Midnight Iridescent on concrete',
+    },
+    {
+      id: 'gal-3',
+      image: '/src/assets/images/shoe_womens_lumina_1795699387048.jpg',
+      handle: '@velora.studio',
+      caption: 'Lumina Wave lilac edition',
+    },
+    {
+      id: 'gal-4',
+      image: '/src/assets/images/shoe_cobalt_sprint_1795699383053.jpg',
+      handle: '@aether.run',
+      caption: 'Carbon-plate morning tempo miles',
+    },
+  ],
+  faqs: [
+    {
+      id: 'faq-1',
+      q: 'How accurate are STEPZONE UK sizes?',
+      a: 'All STEPZONE models follow true-to-size standard UK sizing (UK 6 through UK 11). For wide feet on carbon-plate runners, we recommend ordering half or one size up if you prefer extra toe-box room.',
+    },
+    {
+      id: 'faq-2',
+      q: 'Which payment methods do you support?',
+      a: 'You can pay via Cash on Delivery (COD) nationwide, JazzCash mobile wallet, or Easypaisa mobile account. Express shipping is complimentary on all orders over $150.',
+    },
+    {
+      id: 'faq-3',
+      q: 'What is your return & size-exchange policy?',
+      a: 'Every unworn pair in original packaging qualifies for a 30-day complimentary size exchange or full refund.',
+    },
+    {
+      id: 'faq-4',
+      q: 'How fast is order dispatch and tracking?',
+      a: 'Orders placed before 4 PM dispatch the same business day with instant SMS and email tracking updates.',
+    },
+  ],
 };
 
 const SEED_CATEGORIES: CategoryItem[] = [
@@ -570,6 +688,9 @@ export function loadDatabase(): DatabaseSchema {
       reviews: SEED_REVIEWS,
       orders: SEED_ORDERS,
       users: [],
+      coupons: SEED_COUPONS,
+      siteContent: DEFAULT_SITE_CONTENT,
+      whatsappLogs: [],
       newsletter: [],
       contacts: [],
     };
@@ -578,14 +699,33 @@ export function loadDatabase(): DatabaseSchema {
   }
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    const parsed = JSON.parse(raw) as DatabaseSchema;
+    const parsed = JSON.parse(raw) as Partial<DatabaseSchema>;
     return {
       products: parsed.products ?? SEED_PRODUCTS,
       categories: parsed.categories ?? SEED_CATEGORIES,
       reviews: parsed.reviews ?? SEED_REVIEWS,
       orders: parsed.orders ?? SEED_ORDERS,
       users: parsed.users ?? [],
+      coupons: Array.isArray(parsed.coupons) ? parsed.coupons : SEED_COUPONS,
+      siteContent: {
+        ...DEFAULT_SITE_CONTENT,
+        ...(parsed.siteContent ?? {}),
+        aboutStats: Array.isArray(parsed.siteContent?.aboutStats)
+          ? parsed.siteContent.aboutStats
+          : DEFAULT_SITE_CONTENT.aboutStats,
+        testimonials: Array.isArray(parsed.siteContent?.testimonials)
+          ? parsed.siteContent.testimonials
+          : DEFAULT_SITE_CONTENT.testimonials,
+        gallery: Array.isArray(parsed.siteContent?.gallery)
+          ? parsed.siteContent.gallery
+          : DEFAULT_SITE_CONTENT.gallery,
+        faqs: Array.isArray(parsed.siteContent?.faqs)
+          ? parsed.siteContent.faqs
+          : DEFAULT_SITE_CONTENT.faqs,
+      },
       adminCredential: parsed.adminCredential,
+      whatsappConfig: parsed.whatsappConfig,
+      whatsappLogs: parsed.whatsappLogs ?? [],
       newsletter: parsed.newsletter ?? [],
       contacts: parsed.contacts ?? [],
     };
@@ -596,6 +736,9 @@ export function loadDatabase(): DatabaseSchema {
       reviews: SEED_REVIEWS,
       orders: SEED_ORDERS,
       users: [],
+      coupons: SEED_COUPONS,
+      siteContent: DEFAULT_SITE_CONTENT,
+      whatsappLogs: [],
       newsletter: [],
       contacts: [],
     };

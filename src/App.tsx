@@ -23,6 +23,7 @@ import type {
   Order,
   Product,
   PublicUser,
+  SiteContent,
 } from './types.ts';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
   const [activePage, setActivePage] = useState<ActivePage>('home');
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [siteContent, setSiteContent] = useState<SiteContent | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -38,6 +40,7 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountType, setDiscountType] = useState<'percent' | 'flat'>('percent');
 
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [wishlistOpen, setWishlistOpen] = useState(false);
@@ -67,13 +70,15 @@ export default function App() {
 
   const fetchCatalog = useCallback(async () => {
     try {
-      const [prodRes, catRes, healthRes] = await Promise.all([
+      const [prodRes, catRes, healthRes, contentRes] = await Promise.all([
         api.getProducts(),
         api.getCategories(),
         api.getHealth(),
+        api.getSiteContent().catch(() => null),
       ]);
       setProducts(prodRes.products);
       setCategories(catRes.categories);
+      if (contentRes) setSiteContent(contentRes.siteContent);
       setAdminConfigured(healthRes.adminConfigured);
       setPaymentIntegrations(healthRes.paymentIntegrations);
     } catch (err) {
@@ -204,6 +209,7 @@ export default function App() {
     setCart([]);
     setCouponCode('');
     setDiscountPercent(0);
+    setDiscountType('percent');
     fetchCatalog();
   };
 
@@ -296,6 +302,7 @@ export default function App() {
             >
               <Hero3DCarousel
                 products={products}
+                siteContent={siteContent}
                 onSelectProduct={handleOpenProduct}
                 onQuickAdd={(p) => handleAddToCart(p)}
                 onExploreShop={() => handleNavigateShop()}
@@ -308,6 +315,7 @@ export default function App() {
 
               <FeaturedCollection
                 products={products}
+                siteContent={siteContent}
                 wishlist={wishlist}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={(p) => handleAddToCart(p)}
@@ -317,6 +325,7 @@ export default function App() {
               />
 
               <EditorialSections
+                siteContent={siteContent}
                 onExploreShop={() => handleNavigateShop()}
                 onOpenAdminPortal={handleOpenAdmin}
                 onNavigateDepartment={(aud) => handleNavigateShop({ audience: aud })}
@@ -381,6 +390,7 @@ export default function App() {
                 items={cart}
                 couponCode={couponCode}
                 discountPercent={discountPercent}
+                discountType={discountType}
                 user={user}
                 paymentIntegrations={paymentIntegrations}
                 onBack={() => setActivePage('shop')}
@@ -467,12 +477,14 @@ export default function App() {
         items={cart}
         couponCode={couponCode}
         discountPercent={discountPercent}
+        discountType={discountType}
         onClose={() => setCartOpen(false)}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
-        onApplyCoupon={(code, pct) => {
+        onApplyCoupon={(code, value, type) => {
           setCouponCode(code);
-          setDiscountPercent(pct);
+          setDiscountPercent(value);
+          setDiscountType(type);
         }}
         onCheckout={() => {
           setCartOpen(false);

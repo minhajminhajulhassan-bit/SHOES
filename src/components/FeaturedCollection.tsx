@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Copy } from 'lucide-react';
-import type { Product } from '../types.ts';
+import type { Product, SiteContent } from '../types.ts';
 import { ProductCard } from './ProductCard.tsx';
 
 interface FeaturedCollectionProps {
   products: Product[];
+  siteContent?: SiteContent | null;
   wishlist: string[];
   onToggleWishlist: (productId: string) => void;
   onAddToCart: (product: Product) => void;
@@ -17,6 +18,7 @@ type CollectionTab = 'featured' | 'bestsellers' | 'new' | 'trending';
 
 export function FeaturedCollection({
   products,
+  siteContent,
   wishlist,
   onToggleWishlist,
   onAddToCart,
@@ -26,6 +28,7 @@ export function FeaturedCollection({
 }: FeaturedCollectionProps) {
   const [tab, setTab] = useState<CollectionTab>('featured');
   const [copiedCode, setCopiedCode] = useState(false);
+  const promoCode = siteContent?.bannerCode || 'NEON20';
 
   const filtered = products
     .filter((p) => {
@@ -39,7 +42,7 @@ export function FeaturedCollection({
   const displayList = filtered.length > 0 ? filtered : products.slice(0, 6);
 
   const handleCopyCode = () => {
-    navigator.clipboard?.writeText('NEON20').catch(() => {});
+    navigator.clipboard?.writeText(promoCode).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -103,13 +106,14 @@ export function FeaturedCollection({
           <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-xl">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-pink-300">
-                Limited Season Offer
+                {siteContent?.bannerEyebrow || 'Limited Season Offer'}
               </p>
               <h3 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-white">
-                Unlock 20% Off Neon Collection Drops
+                {siteContent?.bannerTitle || 'Unlock 20% Off Neon Collection Drops'}
               </h3>
               <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
-                Apply promo code <span className="font-mono-num font-semibold text-white">NEON20</span> at checkout plus complimentary express delivery on orders over $150.
+                {siteContent?.bannerDescription ||
+                  'Apply promo code NEON20 at checkout plus complimentary express delivery on orders over $150.'}
               </p>
             </div>
 
@@ -120,7 +124,7 @@ export function FeaturedCollection({
                 className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-black/40 px-4 py-3 font-mono-num text-sm font-semibold text-white hover:border-pink-400 transition whitespace-nowrap"
               >
                 {copiedCode ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-violet-300" />}
-                {copiedCode ? 'Copied NEON20' : 'Code: NEON20'}
+                {copiedCode ? `Copied ${promoCode}` : `Code: ${promoCode}`}
               </button>
               <button
                 type="button"

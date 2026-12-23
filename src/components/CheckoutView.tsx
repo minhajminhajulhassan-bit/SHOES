@@ -8,6 +8,7 @@ interface CheckoutViewProps {
   items: CartItem[];
   couponCode: string;
   discountPercent: number;
+  discountType?: 'percent' | 'flat';
   user: PublicUser | null;
   paymentIntegrations: { cod: boolean; jazzcashConfigured: boolean; easypaisaConfigured: boolean };
   onBack: () => void;
@@ -18,6 +19,7 @@ export function CheckoutView({
   items,
   couponCode,
   discountPercent,
+  discountType = 'percent',
   user,
   paymentIntegrations,
   onBack,
@@ -31,13 +33,22 @@ export function CheckoutView({
   const [postalCode, setPostalCode] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
   const [walletNumber, setWalletNumber] = useState('');
+  const [paymentVerificationCode, setPaymentVerificationCode] = useState('');
+  const [idempotencyKey] = useState(() =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const discountAmount = Number(((subtotal * discountPercent) / 100).toFixed(2));
+  const discountAmount =
+    discountType === 'flat'
+      ? Number(Math.min(subtotal, discountPercent).toFixed(2))
+      : Number(((subtotal * discountPercent) / 100).toFixed(2));
   const afterDiscount = Math.max(0, subtotal - discountAmount);
   const shipping = afterDiscount >= 150 || afterDiscount === 0 ? 0 : 12;
   const total = Number((afterDiscount + shipping).toFixed(2));
@@ -48,6 +59,7 @@ export function CheckoutView({
     setSubmitting(true);
     try {
       const res = await api.createOrder({
+        idempotencyKey,
         customerName,
         customerEmail,
         customerPhone,
@@ -56,6 +68,8 @@ export function CheckoutView({
         postalCode,
         paymentMethod,
         walletNumber: paymentMethod === 'COD' ? undefined : walletNumber,
+        paymentVerificationCode:
+          paymentMethod === 'COD' ? undefined : paymentVerificationCode,
         couponCode: couponCode || undefined,
         items: items.map((i) => ({
           productId: i.productId,
@@ -277,16 +291,26 @@ export function CheckoutView({
               {(paymentMethod === 'JazzCash' || paymentMethod === 'Easypaisa') && (
                 <div className="rounded-2xl border border-blue-500/30 bg-blue-950/20 p-4 space-y-3">
                   <p className="text-xs text-blue-200">
-                    Enter your registered {paymentMethod} mobile account number to verify and generate your transaction reference.
+                    Enter your registered {paymentMethod} mobile account number and transaction / OTP verification code to verify payment before order confirmation.
                   </p>
-                  <input
-                    required
-                    type="tel"
-                    value={walletNumber}
-                    onChange={(e) => setWalletNumber(e.target.value)}
-                    placeholder="03XX XXXXXXX"
-                    className="w-full rounded-xl border border-white/15 bg-[#07070B] px-3.5 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      type="tel"
+                      value={walletNumber}
+                      onChange={(e) => setWalletNumber(e.target.value)}
+                      placeholder="03XX XXXXXXX"
+                      className="w-full rounded-xl border border-white/15 bg-[#07070B] px-3.5 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none"
+                    />
+                    <input
+                      required
+                      type="text"
+                      value={paymentVerificationCode}
+                      onChange={(e) => setPaymentVerificationCode(e.target.value)}
+                      placeholder="Transaction Ref / 4+ digit PIN"
+                      className="w-full rounded-xl border border-white/15 bg-[#07070B] px-3.5 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none"
+                    />
+                  </div>
                 </div>
               )}
             </div>

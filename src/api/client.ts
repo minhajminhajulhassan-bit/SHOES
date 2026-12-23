@@ -1,6 +1,9 @@
 import type {
   CategoryItem,
+  ContactSubmission,
+  Coupon,
   CustomerSummary,
+  NewsletterSubscriber,
   Order,
   OrderStatus,
   PaymentMethod,
@@ -8,6 +11,9 @@ import type {
   PublicUser,
   Review,
   SalesReport,
+  SiteContent,
+  WhatsAppLogEntry,
+  WhatsAppPublicSettings,
 } from '../types.ts';
 
 let memoryToken: string | null = null;
@@ -46,6 +52,7 @@ export const api = {
 
   getProducts: () => request<{ products: Product[] }>('/api/products'),
   getCategories: () => request<{ categories: CategoryItem[] }>('/api/categories'),
+  getSiteContent: () => request<{ siteContent: SiteContent }>('/api/site-content'),
   getReviews: (productId: string) => request<{ reviews: Review[] }>(`/api/products/${productId}/reviews`),
   addReview: (productId: string, payload: { author: string; rating: number; comment: string }) =>
     request<{ review: Review; product: Product }>(`/api/products/${productId}/reviews`, {
@@ -84,6 +91,7 @@ export const api = {
     }),
 
   createOrder: (payload: {
+    idempotencyKey?: string;
     customerName: string;
     customerEmail: string;
     customerPhone: string;
@@ -92,10 +100,11 @@ export const api = {
     postalCode: string;
     paymentMethod: PaymentMethod;
     walletNumber?: string;
+    paymentVerificationCode?: string;
     couponCode?: string;
     items: { productId: string; quantity: number; size: number; color: string }[];
   }) =>
-    request<{ order: Order }>('/api/orders', {
+    request<{ order: Order; deduplicated?: boolean }>('/api/orders', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -116,7 +125,16 @@ export const api = {
 
   // Admin endpoints
   getAdminOverview: () =>
-    request<{ report: SalesReport; orders: Order[]; customers: CustomerSummary[] }>('/api/admin/overview'),
+    request<{
+      report: SalesReport;
+      orders: Order[];
+      customers: CustomerSummary[];
+      coupons: Coupon[];
+      reviews: Review[];
+      newsletter: NewsletterSubscriber[];
+      contacts: ContactSubmission[];
+      siteContent: SiteContent;
+    }>('/api/admin/overview'),
 
   uploadAdminImage: (dataUrl: string) =>
     request<{ url: string }>('/api/admin/upload', {
@@ -147,6 +165,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  updateCategory: (id: string, payload: Partial<CategoryItem>) =>
+    request<{ category: CategoryItem }>(`/api/admin/categories/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
   deleteCategory: (id: string) =>
     request<{ deleted: boolean }>(`/api/admin/categories/${id}`, {
       method: 'DELETE',
@@ -156,5 +180,124 @@ export const api = {
     request<{ order: Order }>(`/api/admin/orders/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
+    }),
+
+  updateOrder: (id: string, payload: Partial<Order>) =>
+    request<{ order: Order }>(`/api/admin/orders/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteOrder: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/orders/${id}`, {
+      method: 'DELETE',
+    }),
+
+  updateCustomer: (id: string, payload: { name: string; email: string; phone?: string }) =>
+    request<{ customer: { id: string; name: string; email: string; phone?: string } }>(
+      `/api/admin/customers/${id}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  deleteCustomer: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/customers/${id}`, {
+      method: 'DELETE',
+    }),
+
+  getCoupons: () => request<{ coupons: Coupon[] }>('/api/admin/coupons'),
+
+  createCoupon: (payload: Coupon) =>
+    request<{ coupon: Coupon }>('/api/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateCoupon: (code: string, payload: Partial<Coupon>) =>
+    request<{ coupon: Coupon }>(`/api/admin/coupons/${encodeURIComponent(code)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteCoupon: (code: string) =>
+    request<{ deleted: boolean }>(`/api/admin/coupons/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+    }),
+
+  getAllReviews: () => request<{ reviews: Review[] }>('/api/admin/reviews'),
+
+  updateReview: (id: string, payload: Partial<Review>) =>
+    request<{ review: Review }>(`/api/admin/reviews/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteReview: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/reviews/${id}`, {
+      method: 'DELETE',
+    }),
+
+  getInbox: () =>
+    request<{ newsletter: NewsletterSubscriber[]; contacts: ContactSubmission[] }>('/api/admin/inbox'),
+
+  deleteSubscriber: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/newsletter/${id}`, {
+      method: 'DELETE',
+    }),
+
+  deleteContact: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/contacts/${id}`, {
+      method: 'DELETE',
+    }),
+
+  updateSiteContent: (payload: SiteContent) =>
+    request<{ siteContent: SiteContent }>('/api/admin/site-content', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin WhatsApp Settings & Logs
+  getWhatsAppSettings: () =>
+    request<{ settings: WhatsAppPublicSettings; logs: WhatsAppLogEntry[] }>(
+      '/api/admin/whatsapp/settings'
+    ),
+
+  updateWhatsAppSettings: (payload: {
+    enabled: boolean;
+    businessPhoneNumber: string;
+    phoneNumberId: string;
+    businessAccountId: string;
+    accessToken?: string;
+    messagingMode: 'auto' | 'text' | 'template';
+    templateName: string;
+    templateLanguage: string;
+  }) =>
+    request<{ settings: WhatsAppPublicSettings }>('/api/admin/whatsapp/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  testWhatsAppIntegration: () =>
+    request<{
+      ok: boolean;
+      messageId?: string;
+      mode: 'text' | 'template';
+      recipient: string;
+      preview: string;
+      error?: string;
+      logs: WhatsAppLogEntry[];
+    }>('/api/admin/whatsapp/test', {
+      method: 'POST',
+    }),
+
+  retryOrderWhatsApp: (orderId: string) =>
+    request<{
+      result: { status: string; messageId?: string; error?: string };
+      order: Order;
+      logs: WhatsAppLogEntry[];
+    }>(`/api/admin/orders/${orderId}/whatsapp-retry`, {
+      method: 'POST',
     }),
 };

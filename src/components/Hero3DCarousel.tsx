@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
-import type { Product } from '../types.ts';
+import type { Product, SiteContent } from '../types.ts';
 import { ShoeImage } from './ShoeImage.tsx';
 
 interface Hero3DCarouselProps {
   products: Product[];
+  siteContent?: SiteContent | null;
   onSelectProduct: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
   onExploreShop: () => void;
@@ -23,6 +24,7 @@ const PARTICLES = [
 
 export function Hero3DCarousel({
   products,
+  siteContent,
   onSelectProduct,
   onQuickAdd,
   onExploreShop,
@@ -88,19 +90,20 @@ export function Hero3DCarousel({
         {/* Editorial Hero Header */}
         <div className="mx-auto max-w-3xl text-center mb-10 sm:mb-12">
           <p className="text-xs font-semibold uppercase tracking-[0.26em] text-violet-300/90 mb-3">
-            STEPZONE Flagship Showcase
+            {siteContent?.heroEyebrow || 'STEPZONE Flagship Showcase'}
           </p>
           <h1
             className="font-display font-extrabold tracking-tight text-white leading-[1.06]"
             style={{ fontSize: 'clamp(2.35rem, 4.5vw, 4rem)', textWrap: 'balance' }}
           >
-            Step Into{' '}
+            {siteContent?.heroTitlePrefix || 'Step Into'}{' '}
             <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-pink-400 bg-clip-text text-transparent">
-              Your Style.
+              {siteContent?.heroTitleAccent || 'Your Style.'}
             </span>
           </h1>
           <p className="mt-4 text-sm sm:text-base text-zinc-400 max-w-xl mx-auto leading-relaxed">
-            Precision-crafted silhouettes, translucent energy soles, and limited-run drops engineered for city motion.
+            {siteContent?.heroSubtitle ||
+              'Precision-crafted silhouettes, translucent energy soles, and limited-run drops engineered for city motion.'}
           </p>
         </div>
 
