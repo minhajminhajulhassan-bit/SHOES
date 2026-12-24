@@ -232,4 +232,4 @@ export interface SalesReport {
   ordersByStatus: { status: OrderStatus; count: number }[];
 }
 
-export type ActivePage = 'home' | 'shop' | 'product' | 'checkout' | 'admin' | 'orders';
+export type ActivePage = 'home' | 'shop' | 'product' | 'checkout' | 'admin';

@@ -20,7 +20,6 @@ import type {
   ActivePage,
   CartItem,
   CategoryItem,
-  Order,
   Product,
   PublicUser,
   SiteContent,
@@ -50,15 +49,14 @@ export default function App() {
 
   const [user, setUser] = useState<PublicUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authInitialTab, setAuthInitialTab] = useState<'login' | 'signup' | 'admin'>('login');
   const [adminConfigured, setAdminConfigured] = useState(false);
+  const [adminEmailRequired, setAdminEmailRequired] = useState(false);
   const [paymentIntegrations, setPaymentIntegrations] = useState({
     cod: true,
     jazzcashConfigured: false,
     easypaisaConfigured: false,
   });
 
-  const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -80,6 +78,7 @@ export default function App() {
       setCategories(catRes.categories);
       if (contentRes) setSiteContent(contentRes.siteContent);
       setAdminConfigured(healthRes.adminConfigured);
+      setAdminEmailRequired(Boolean(healthRes.adminEmailRequired));
       setPaymentIntegrations(healthRes.paymentIntegrations);
     } catch (err) {
       console.error('Failed to load catalog:', err);
@@ -213,16 +212,12 @@ export default function App() {
     fetchCatalog();
   };
 
-  const handleAuthenticated = (authedUser: PublicUser, goAdmin?: boolean) => {
+  const handleAuthenticated = (authedUser: PublicUser) => {
     setUser(authedUser);
     if (authedUser.role === 'admin') {
       setAdminConfigured(true);
-      if (goAdmin) {
-        setActivePage('admin');
-        scrollToTop();
-      }
-    } else {
-      showToast(`Welcome, ${authedUser.name.split(' ')[0]}`);
+      setActivePage('admin');
+      scrollToTop();
     }
   };
 
@@ -231,26 +226,14 @@ export default function App() {
       setActivePage('admin');
       scrollToTop();
     } else {
-      setAuthInitialTab('admin');
       setAuthModalOpen(true);
-    }
-  };
-
-  const handleOpenOrders = async () => {
-    try {
-      const res = await api.getMyOrders();
-      setMyOrders(res.orders);
-      setActivePage('orders');
-      scrollToTop();
-    } catch {
-      showToast('Sign in to view your orders');
     }
   };
 
   const handleLogout = () => {
     setAuthToken(null);
     setUser(null);
-    if (activePage === 'admin' || activePage === 'orders') {
+    if (activePage === 'admin') {
       setActivePage('home');
     }
     showToast('Signed out');
@@ -281,12 +264,7 @@ export default function App() {
         onOpenSearch={() => setSearchOpen(true)}
         onOpenWishlist={() => setWishlistOpen(true)}
         onOpenCart={() => setCartOpen(true)}
-        onOpenAuth={() => {
-          setAuthInitialTab('login');
-          setAuthModalOpen(true);
-        }}
         onOpenAdmin={handleOpenAdmin}
-        onOpenOrders={handleOpenOrders}
         onLogout={handleLogout}
       />
 
@@ -415,59 +393,6 @@ export default function App() {
               />
             </motion.div>
           )}
-
-          {activePage === 'orders' && (
-            <motion.div
-              key="page-orders"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="py-12 mx-auto max-w-4xl px-4 sm:px-6"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h1 className="font-display text-2xl font-bold text-white">Your Orders</h1>
-                <button
-                  type="button"
-                  onClick={() => setActivePage('shop')}
-                  className="text-sm text-violet-400 hover:text-violet-300"
-                >
-                  Continue Shopping
-                </button>
-              </div>
-              {myOrders.length === 0 ? (
-                <div className="rounded-2xl border border-white/[0.08] bg-[#101018] p-10 text-center text-sm text-zinc-400">
-                  No orders found for {user?.email}. Place an order to track deliveries here.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {myOrders.map((o) => (
-                    <div
-                      key={o.id}
-                      className="rounded-2xl border border-white/[0.08] bg-[#101018] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                      <div>
-                        <p className="font-mono-num text-sm font-bold text-white">{o.orderNumber}</p>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          {new Date(o.createdAt).toLocaleDateString()} · {o.paymentMethod} ({o.paymentStatus})
-                        </p>
-                        <p className="text-xs text-zinc-300 mt-1">
-                          {o.items.map((i) => `${i.name} (UK ${i.size} × ${i.quantity})`).join(', ')}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="inline-block rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-200">
-                          {o.status}
-                        </span>
-                        <p className="font-mono-num text-base font-bold text-white mt-1.5">
-                          ${o.total.toFixed(2)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          )}
         </AnimatePresence>
       </main>
 
@@ -503,11 +428,11 @@ export default function App() {
         onViewDetails={handleOpenProduct}
       />
 
-      {/* Auth Modal */}
+      {/* Admin Access Modal */}
       <AuthModal
         open={authModalOpen}
-        initialTab={authInitialTab}
         adminConfigured={adminConfigured}
+        adminEmailRequired={adminEmailRequired}
         onClose={() => setAuthModalOpen(false)}
         onAuthenticated={handleAuthenticated}
       />

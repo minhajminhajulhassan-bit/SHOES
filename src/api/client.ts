@@ -47,6 +47,9 @@ export const api = {
     request<{
       ok: boolean;
       adminConfigured: boolean;
+      adminEmailRequired?: boolean;
+      adminEnvManaged?: boolean;
+      storageMode?: 'local-disk' | 'ephemeral-serverless';
       paymentIntegrations: { cod: boolean; jazzcashConfigured: boolean; easypaisaConfigured: boolean };
     }>('/api/health'),
 
@@ -66,25 +69,13 @@ export const api = {
       body: JSON.stringify({ code }),
     }),
 
-  register: (payload: { name: string; email: string; phone?: string; password: string }) =>
-    request<{ user: PublicUser; token: string }>('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
-  login: (payload: { email: string; password: string }) =>
-    request<{ user: PublicUser; token: string }>('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-
   adminBootstrap: (payload: { email: string; password: string }) =>
     request<{ user: PublicUser; token: string }>('/api/admin/bootstrap', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  adminLogin: (payload: { password: string }) =>
+  adminLogin: (payload: { email?: string; password: string }) =>
     request<{ user: PublicUser; token: string }>('/api/admin/login', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -108,8 +99,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-
-  getMyOrders: () => request<{ orders: Order[] }>('/api/my-orders'),
 
   subscribeNewsletter: (email: string) =>
     request<{ message: string }>('/api/newsletter', {

@@ -59,8 +59,14 @@ export interface DatabaseSchema {
   contacts: ContactSubmission[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+export const IS_VERCEL = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+
+const DATA_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'stepzone-data')
+  : path.resolve(process.cwd(), 'data');
 const DB_FILE = path.resolve(DATA_DIR, 'stepzone-db.json');
+
+let memoryDbCache: DatabaseSchema | null = null;
 
 export const COUPONS: Record<string, { type: 'percent' | 'flat'; value: number; label: string }> = {
   STEP10: { type: 'percent', value: 10, label: '10% Off First Order' },
@@ -677,81 +683,90 @@ export function verifyPassword(password: string, expectedHash: string, salt: str
   return crypto.timingSafeEqual(a, b);
 }
 
+function createInitialDatabase(): DatabaseSchema {
+  return {
+    products: structuredClone(SEED_PRODUCTS),
+    categories: structuredClone(SEED_CATEGORIES),
+    reviews: structuredClone(SEED_REVIEWS),
+    orders: structuredClone(SEED_ORDERS),
+    users: [],
+    coupons: structuredClone(SEED_COUPONS),
+    siteContent: structuredClone(DEFAULT_SITE_CONTENT),
+    whatsappLogs: [],
+    newsletter: [],
+    contacts: [],
+  };
+}
+
+function hydrateDatabase(parsed: Partial<DatabaseSchema>): DatabaseSchema {
+  return {
+    products: parsed.products ?? structuredClone(SEED_PRODUCTS),
+    categories: parsed.categories ?? structuredClone(SEED_CATEGORIES),
+    reviews: parsed.reviews ?? structuredClone(SEED_REVIEWS),
+    orders: parsed.orders ?? structuredClone(SEED_ORDERS),
+    users: parsed.users ?? [],
+    coupons: Array.isArray(parsed.coupons) ? parsed.coupons : structuredClone(SEED_COUPONS),
+    siteContent: {
+      ...DEFAULT_SITE_CONTENT,
+      ...(parsed.siteContent ?? {}),
+      aboutStats: Array.isArray(parsed.siteContent?.aboutStats)
+        ? parsed.siteContent.aboutStats
+        : structuredClone(DEFAULT_SITE_CONTENT.aboutStats),
+      testimonials: Array.isArray(parsed.siteContent?.testimonials)
+        ? parsed.siteContent.testimonials
+        : structuredClone(DEFAULT_SITE_CONTENT.testimonials),
+      gallery: Array.isArray(parsed.siteContent?.gallery)
+        ? parsed.siteContent.gallery
+        : structuredClone(DEFAULT_SITE_CONTENT.gallery),
+      faqs: Array.isArray(parsed.siteContent?.faqs)
+        ? parsed.siteContent.faqs
+        : structuredClone(DEFAULT_SITE_CONTENT.faqs),
+    },
+    adminCredential: parsed.adminCredential,
+    whatsappConfig: parsed.whatsappConfig,
+    whatsappLogs: parsed.whatsappLogs ?? [],
+    newsletter: parsed.newsletter ?? [],
+    contacts: parsed.contacts ?? [],
+  };
+}
+
 export function loadDatabase(): DatabaseSchema {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_FILE)) {
-    const initial: DatabaseSchema = {
-      products: SEED_PRODUCTS,
-      categories: SEED_CATEGORIES,
-      reviews: SEED_REVIEWS,
-      orders: SEED_ORDERS,
-      users: [],
-      coupons: SEED_COUPONS,
-      siteContent: DEFAULT_SITE_CONTENT,
-      whatsappLogs: [],
-      newsletter: [],
-      contacts: [],
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
-  }
   try {
-    const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    const parsed = JSON.parse(raw) as Partial<DatabaseSchema>;
-    return {
-      products: parsed.products ?? SEED_PRODUCTS,
-      categories: parsed.categories ?? SEED_CATEGORIES,
-      reviews: parsed.reviews ?? SEED_REVIEWS,
-      orders: parsed.orders ?? SEED_ORDERS,
-      users: parsed.users ?? [],
-      coupons: Array.isArray(parsed.coupons) ? parsed.coupons : SEED_COUPONS,
-      siteContent: {
-        ...DEFAULT_SITE_CONTENT,
-        ...(parsed.siteContent ?? {}),
-        aboutStats: Array.isArray(parsed.siteContent?.aboutStats)
-          ? parsed.siteContent.aboutStats
-          : DEFAULT_SITE_CONTENT.aboutStats,
-        testimonials: Array.isArray(parsed.siteContent?.testimonials)
-          ? parsed.siteContent.testimonials
-          : DEFAULT_SITE_CONTENT.testimonials,
-        gallery: Array.isArray(parsed.siteContent?.gallery)
-          ? parsed.siteContent.gallery
-          : DEFAULT_SITE_CONTENT.gallery,
-        faqs: Array.isArray(parsed.siteContent?.faqs)
-          ? parsed.siteContent.faqs
-          : DEFAULT_SITE_CONTENT.faqs,
-      },
-      adminCredential: parsed.adminCredential,
-      whatsappConfig: parsed.whatsappConfig,
-      whatsappLogs: parsed.whatsappLogs ?? [],
-      newsletter: parsed.newsletter ?? [],
-      contacts: parsed.contacts ?? [],
-    };
+    if (fs.existsSync(DB_FILE)) {
+      const raw = fs.readFileSync(DB_FILE, 'utf-8');
+      const hydrated = hydrateDatabase(JSON.parse(raw) as Partial<DatabaseSchema>);
+      memoryDbCache = hydrated;
+      return hydrated;
+    }
   } catch {
-    const fallback: DatabaseSchema = {
-      products: SEED_PRODUCTS,
-      categories: SEED_CATEGORIES,
-      reviews: SEED_REVIEWS,
-      orders: SEED_ORDERS,
-      users: [],
-      coupons: SEED_COUPONS,
-      siteContent: DEFAULT_SITE_CONTENT,
-      whatsappLogs: [],
-      newsletter: [],
-      contacts: [],
-    };
-    fs.writeFileSync(DB_FILE, JSON.stringify(fallback, null, 2), 'utf-8');
-    return fallback;
+    if (memoryDbCache) return memoryDbCache;
   }
+
+  if (memoryDbCache) return memoryDbCache;
+
+  const initial = createInitialDatabase();
+  memoryDbCache = initial;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+  } catch {
+    // Read-only filesystem fallback: keep working from in-memory cache
+  }
+  return initial;
 }
 
 export function saveDatabase(db: DatabaseSchema): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  memoryDbCache = db;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
+  } catch {
+    // Keep changes in memory when filesystem is read-only
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf-8');
 }
 
 export function computeSalesReport(db: DatabaseSchema) {
